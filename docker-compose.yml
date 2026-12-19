@@ -1,0 +1,5 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: cs, POSTGRES_PASSWORD: cs, POSTGRES_DB: checkstock}
+    ports: ["5432:5432"]

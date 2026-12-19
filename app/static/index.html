@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheckStock</title>
+<style>
+:root{--bg:#eef1f7;--card:#fff;--ink:#1d2433;--mut:#7a8499;--line:#e6e9f1;--pri:#4f46e5;--pri2:#7c3aed;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--blue:#0ea5e9}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:13px/1.4 Inter,system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:14px;gap:12px;overflow:hidden}
+header{display:flex;align-items:center;gap:16px;flex:none}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--pri),var(--pri2));-webkit-background-clip:text;color:transparent}
+.logo small{display:block;font-size:11px;font-weight:500;color:var(--mut);-webkit-text-fill-color:var(--mut)}
+.whs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;display:flex;gap:4px;align-items:center;font-weight:600}
+.chip.arch2{padding-right:6px}.chip.arch{opacity:.5;text-decoration:line-through;padding-right:12px}
+.chip button{border:0;background:#f1f3f9;border-radius:50%;width:22px;height:22px;cursor:pointer;color:var(--mut)}
+.chip button:hover{background:var(--pri);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;flex:none}
+.kpi{background:var(--card);border-radius:14px;padding:12px 16px;box-shadow:0 1px 3px #1d243314;border-left:4px solid var(--c)}
+.kpi span{color:var(--mut);font-size:12px}.kpi b{display:block;font-size:26px;letter-spacing:-1px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 3px #1d243314;padding:12px 14px;display:flex;flex-direction:column;min-height:0}
+.card h2{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);display:flex;justify-content:space-between;flex:none}
+.grow{flex:1}.scroll{overflow:auto;min-height:0}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:0;background:var(--card);text-align:left;color:var(--mut);font-weight:600;font-size:11px;padding:5px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid #f1f3f9}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#f8f9fd}
+.sku{font-weight:700}.pn{color:var(--mut)}
+.bar{height:6px;background:#eceffa;border-radius:4px;min-width:60px;overflow:hidden;display:flex}.bar i{display:block;height:100%}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.t-TRANSFER{background:#e0e7ff;color:#4338ca}.t-FBO{background:#fef3c7;color:#b45309}.t-FBS{background:#d1fae5;color:#047857}
+.tag.arch{background:#eee;color:#888}
+.tabs{display:flex;gap:4px;background:#f1f3f9;border-radius:10px;padding:3px;margin-bottom:8px;flex:none}
+.tabs button{flex:1;border:0;background:none;padding:6px;border-radius:8px;font-weight:600;color:var(--mut);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--pri);box-shadow:0 1px 3px #0001}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:6px}.form .full{grid-column:1/-1}
+select,input{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+select:focus,input:focus{outline:2px solid #c7d2fe;border-color:var(--pri)}
+.btn{border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--pri),var(--pri2))}
+.btn.s{padding:3px 9px;font-size:12px}.btn.g{background:var(--ok)}.btn.r{background:#fff;color:var(--bad);border:1px solid #fecaca}
+.empty{color:var(--mut);text-align:center;padding:14px}
+.row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f3f9}.row .sp{flex:1}
+#toast{position:fixed;right:18px;bottom:18px;max-width:420px;padding:12px 16px;border-radius:12px;color:#fff;font-weight:600;box-shadow:0 8px 24px #0003;display:none;white-space:pre-line;z-index:9}
+#toast.err{background:var(--bad)}#toast.ok{background:var(--ok)}
+.h-t{font-weight:700;font-size:11px;color:var(--pri)}
+
+.last #hist{display:flex;align-items:center;gap:14px;padding:4px 2px}
+.last .big{font-size:15px;font-weight:700}.last .tm{color:var(--mut);font-size:12px}
+#jm{position:fixed;inset:0;background:#0f172a99;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:8;padding:24px}
+#jm.on{display:flex}
+.jbox{background:#fff;border-radius:16px;width:min(1100px,100%);height:min(86vh,100%);display:flex;flex-direction:column;padding:18px 20px;box-shadow:0 20px 60px #0005}
+.jbox .top{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex:none}
+.jbox .top h3{margin:0;font-size:18px;margin-right:auto}
+.jbox .top input{width:220px}.jbox .top select{width:200px}
+.jbox .cnt{color:var(--mut);font-size:12px;margin-top:8px;flex:none}
+.x{border:0;background:#f1f3f9;border-radius:50%;width:30px;height:30px;font-size:18px;cursor:pointer}
+.sgw{position:relative}.sg{position:absolute;left:0;right:0;top:100%;margin-top:2px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #1d243326;z-index:7;max-height:240px;overflow:auto;display:none}
+.sg div{padding:6px 10px;cursor:pointer;display:flex;gap:8px;align-items:baseline}.sg div b{font-weight:700}.sg div span{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg div.on,.sg div:hover{background:#eef0ff}.sg mark{background:none;color:var(--pri);font-weight:800}
+#pm{position:fixed;inset:0;background:#0f172a99;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:8;padding:24px}#pm.on{display:flex}
+#pm .top select{width:150px}#ptab td{vertical-align:middle}#ptab input,#ptab select{padding:4px 6px}
+@media(max-width:1000px){body{overflow:auto;height:auto}main{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+/* PostgreSQL sync indicator */
+.storage-status{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 11px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:#fff;
+  white-space:nowrap;
+  font-size:12px;
+  color:var(--mut);
+}
+.storage-light{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#94a3b8;
+  flex:none;
+}
+.storage-status.green .storage-light{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+.storage-status.yellow .storage-light{background:#eab308;box-shadow:0 0 0 3px #eab30822}
+.storage-status.red .storage-light{background:#dc2626;box-shadow:0 0 0 3px #dc262622}
+.storage-status.green .storage-label{color:#15803d}
+.storage-status.yellow .storage-label{color:#a16207}
+.storage-status.red .storage-label{color:#b91c1c}
+@media(max-width:650px){
+  .storage-status{padding:6px 8px;font-size:11px}
+}
+</style>
+
+<header>
+  <div class="logo">
+    CheckStock
+    <small>Где сейчас товар?</small>
+  </div>
+  <div id="storage-status" class="storage-status" title="Связь с PostgreSQL">
+    <span class="storage-light"></span>
+    <span class="storage-label">Проверка хранилища...</span>
+  </div>
+ <!-- Сама кнопка -->
+<button id="pg-toggle-btn" onclick="togglePg()" style="padding:8px 14px; border-radius: 15px; border: none; color: white; font-weight: bold; font-size: 11px; cursor: pointer; background-color:#FF8C00; transition: all 0.3s ease;">
+    ▶ подключение PostgreSQL
+</button>
+
+<script>
+let pgBtnLockedOffline = false;
+
+function lockPgBtnOffline() {
+    pgBtnLockedOffline = true;
+    const btn = document.getElementById('pg-toggle-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.style.backgroundColor = '#78350F';
+        btn.style.cursor = 'not-allowed';
+        btn.innerText = '⏹ Сервер остановлен (включите сервер + F5)';
+    }
+    const light = document.getElementById('storage-status');
+    if (light) {
+        light.className = 'storage-status red';
+        light.querySelector('.storage-label').textContent = 'Связь с сервером потеряна';
+    }
+}
+
+
+async function togglePg() {
+    const btn = document.getElementById('pg-toggle-btn');
+    if (!btn || btn.disabled || pgBtnLockedOffline) return;
+
+    const wasConnected = btn.innerText.includes('подключён');
+    btn.innerText = '⏳ Выполняется...';
+    btn.style.backgroundColor = '#B8860B';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/pg/toggle', { method: 'POST' });
+        const data = await res.json();
+
+        if (data.success) {
+            if (data.action === 'started') {
+                btn.innerText = '▶ PostgreSQL подключён';
+                btn.style.backgroundColor = '#22c55e';
+            } else {
+                btn.innerText = '⏹ PostgreSQL отключён';
+                btn.style.backgroundColor = '#ef4444';
+            }
+            btn.disabled = false;
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестно'));
+            btn.innerText = wasConnected ? '▶ PostgreSQL подключён' : '⏹ PostgreSQL отключён';
+            btn.style.backgroundColor = wasConnected ? '#22c55e' : '#ef4444';
+            btn.disabled = false;
+        }
+    } catch (e) {
+        lockPgBtnOffline();
+        setTimeout(() => alert('Ошибка сети: ' + e.message), 10);
+    }
+}
+</script>
+  <div class="whs" id="whs"></div>
+</header>
+
+<section class="kpis" id="kpis"></section>
+<main>
+  <div class="col">
+    <div class="card grow"><h2>Остатки по артикулам и ФФ</h2><div class="scroll" id="stock"></div></div>
+    <div class="card last"><h2>Последняя операция</h2><div id="hist"></div></div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>Новая операция</h2>
+      <div class="tabs" id="tabs">
+        <button data-k="receipts" class="on">Приход</button><button data-k="transfers">Перемещение</button>
+        <button data-k="fbo">FBO</button><button data-k="fbs">Резерв FBS</button>
+      </div>
+      <form class="form" id="form">
+        <label id="srcWrap">Откуда (поставщик)<input name="source" list="sup" value="AliExpress" autocomplete="off" placeholder="Выберите или впишите"><datalist id="sup"><option value="AliExpress"><option value="Завод «Элмаш»"></datalist></label>
+        <label><span id="whLbl">Куда (ФФ)</span><select name="warehouse_id"></select></label>
+        <label id="toWrap" style="display:none">На ФФ<select name="to_warehouse_id"></select></label>
+        <label class="sgw">Артикул<input name="sku" autocomplete="off" placeholder="Артикул"><div class="sg" id="sg"></div></label>
+        <label id="nameWrap" style="display:none">Название нового товара<input name="pname" autocomplete="off"></label>
+        <label id="chWrap" style="display:none">Канал<select name="pch"><option value="">—</option><option>FBO</option><option>FBS</option><option value="FBO+FBS">FBO + FBS</option></select></label>
+        <label>Количество<input name="qty" type="number" min="1" value="1"></label>
+        <button class="btn full">Выполнить</button>
+      </form>
+    </div>
+    <div class="card grow"><h2>В пути <span id="cT"></span></h2><div class="scroll" id="transit"></div></div>
+    <div class="card grow"><h2>Резервы FBS <span id="cR"></span></h2><div class="scroll" id="reserved"></div></div>
+  </div>
+</main>
+<div id="jm"><div class="jbox">
+ <div class="top"><h3>Журнал операций</h3>
+  <input id="jq" placeholder="Поиск: артикул, ФФ…"><select id="jt"><option value="">Все операции</option></select>
+  <button class="btn" onclick="dlCsv()">⬇ Скачать CSV</button><button class="x" onclick="closeJ()">×</button></div>
+ <div class="scroll grow" id="jtab"></div><div class="cnt" id="jcnt"></div>
+</div></div>
+<div id="pm"><div class="jbox">
+ <div class="top"><h3>Справочник товаров</h3><input id="pq" placeholder="Поиск: артикул, название, ФФ…"><button class="btn" onclick="dlP()">⬇ Скачать CSV</button>
+  <button class="x" onclick="closeP()">×</button></div>
+ <div class="scroll grow" id="ptab"></div><div class="cnt" id="pcnt">Новый артикул заводится только при приходе.</div>
+</div></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KIND={TRANSFER:'Перемещение',FBO:'FBO',FBS:'FBS'};
+const OPS={PRODUCT_UPDATED:'Товар изменён',RECEIPT:'Приход',TRANSFER_SENT:'Отправка перемещения',TRANSFER_ACCEPTED:'Приёмка перемещения',FBO_SENT:'Отправка FBO',FBO_ACCEPTED:'Приёмка FBO',
+ FBS_RESERVED:'Резерв FBS',FBS_SHIPPED:'Отправка клиенту',FBS_CANCELLED:'Отмена резерва',FBS_ACCEPTED:'Доставлено клиенту',
+ PRODUCT_CREATED:'Артикул создан',PRODUCT_DELETED:'Артикул удалён',WAREHOUSE_CREATED:'ФФ создан',WAREHOUSE_RENAMED:'ФФ переименован',WAREHOUSE_DELETED:'ФФ удалён',WAREHOUSE_RESTORED:'ФФ восстановлен'};
+let tab='receipts',toastT,SKUS=[],DEL={},PR=[],STK=[],WHL=[],storageAvailability=null;
+function chkNew(){const v=document.querySelector('[name=sku]').value.trim().toUpperCase();$('#nameWrap').style.display=$('#chWrap').style.display=(tab==='receipts'&&v&&!SKUS.includes(v))?'':'none'}
+function toast(t,ok){const e=$('#toast');e.textContent=t;e.className=ok?'ok':'err';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ok?2500:7000)}
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ if(r.status===401&&!u.includes('/login')){location.href='/login';throw new Error('Требуется вход')}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok){let t=typeof j.detail==='string'?j.detail:'Ошибка запроса';
+  if(j.alternatives&&j.alternatives.length)t+='\nДоступно на других ФФ: '+j.alternatives.map(a=>a.warehouse+' — '+a.available).join(', ');
+  toast(t);throw new Error(t)}return j}
+const tbl=(h,rows,empty)=>rows.length?'<table><tr>'+h.map(x=>'<th'+(x[1]?' class="n"':'')+'>'+x[0]+'</th>').join('')+'</tr>'+rows.join('')+'</table>':'<div class="empty">'+empty+'</div>';
+async function load(){
+ const [o,h,w,pr,me]=await Promise.all([api('GET','/api/overview'),api('GET','/api/history'),api('GET','/api/warehouses'),api('GET','/api/products'),api('GET','/api/me')]);
+ const T=Object.values(o.totals).reduce((a,v)=>{for(const k in v)a[k]=(a[k]||0)+v[k];return a},{});
+ 
+ const k=[['На складах',T.physical||0,'#4f46e5'],['Доступно',T.available||0,'#10b981'],['В резерве FBS',T.reserved||0,'#f59e0b'],['В пути',T.in_transit||0,'#0ea5e9']];
+ $('#kpis').innerHTML=k.map(x=>`<div class="kpi" style="--c:${x[2]}"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
+ $('#whs').innerHTML=w.map(x=>x.archived?`<div class="chip arch2"><s style="opacity:.5">${esc(x.name)}</s><button title="Восстановить ФФ" onclick="restoreWh(${x.id})">↺</button></div>`:
+  `<div class="chip">${esc(x.name)}<button title="Переименовать" onclick="ren(${x.id})">✎</button><button title="Удалить" onclick="del(${x.id})">×</button></div>`).join('')+
+  '<button class="btn s" onclick="addWh()">+ ФФ</button><button class="btn s" onclick="openP()">Справочник</button><button class="btn s" onclick="openJ()">Журнал операций</button>'+(me.auth?'<button class="btn s r" onclick="logout()">Выйти</button>':'');
+ DEL=Object.fromEntries(pr.map(p=>[p.sku,p.deletable]));const seen=new Set(),have=new Set(o.stock.map(r=>r.sku));
+ const delBtn=sku=>seen.has(sku)?'':(seen.add(sku),DEL[sku]?`<button class="btn s r" onclick="delProd('${esc(sku)}')">Удалить</button>`:'');
+ const empty=pr.filter(p=>!have.has(p.sku)).map(p=>`<tr><td class="sku">${esc(p.sku)}</td><td class="pn">${esc(p.name)}</td><td class="pn">нигде нет</td><td class="n">0</td><td class="n">0</td><td class="n"><b>0</b></td><td>${delBtn(p.sku)}</td></tr>`);
+ $('#stock').innerHTML=tbl([['Артикул'],['Товар'],['ФФ'],['Физически',1],['Резерв',1],['Доступно',1],['']],o.stock.map(r=>{
+   const p=r.physical||1,a=r.available/p*100,rs=r.reserved/p*100;
+   return `<tr><td class="sku">${esc(r.sku)}</td><td class="pn">${esc(r.product)}</td><td>${esc(r.warehouse)}${r.archived?' <span class="tag arch">удалён</span>':''}</td>
+   <td class="n">${r.physical}</td><td class="n">${r.reserved}</td><td class="n"><b>${r.available}</b></td>
+   <td>${DEL[r.sku]?delBtn(r.sku):`<div class="bar"><i style="width:${a}%;background:var(--ok)"></i><i style="width:${rs}%;background:var(--warn)"></i></div>`}</td></tr>`}).concat(empty),'Остатков пока нет');
+ $('#cT').textContent=o.in_transit.length||'';$('#cR').textContent=o.reserved.length||'';
+ $('#transit').innerHTML=o.in_transit.length?o.in_transit.map(t=>`<div class="row"><span class="tag t-${t.kind}">${KIND[t.kind]}</span><div class="sp"><b>${esc(t.sku)}</b> × ${t.qty}<br><span class="pn">${esc(t.from)} → ${esc(t.to)}</span></div><button class="btn s g" onclick="act('/api/shipments/${t.id}/accept')">Принять</button></div>`).join(''):'<div class="empty">Ничего не в пути</div>';
+ $('#reserved').innerHTML=o.reserved.length?o.reserved.map(t=>`<div class="row"><span class="tag t-FBS">FBS</span><div class="sp"><b>${esc(t.sku)}</b> × ${t.qty}<br><span class="pn">${esc((w.find(x=>x.id==t.warehouse_id)||{}).name)}</span></div><button class="btn s" onclick="act('/api/fbs/${t.id}/ship')">Отправить</button><button class="btn s r" onclick="act('/api/fbs/${t.id}/cancel')">Отмена</button></div>`).join(''):'<div class="empty">Нет активных резервов</div>';
+ H=h;renderLast();if($('#jm').classList.contains('on'))renderJ();
+ const act_w=w.filter(x=>!x.archived),skus=pr.map(p=>p.sku);
+ const keep=n=>document.querySelector(`[name=${n}]`).value;
+ const pw=keep('warehouse_id'),pt=keep('to_warehouse_id'),ps=keep('sku');
+ document.querySelectorAll('select[name$=warehouse_id]').forEach(s=>s.innerHTML=act_w.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''));
+ SKUS=skus;PR=pr;STK=o.stock;WHL=w;chkNew();if($('#pm').classList.contains('on'))renderP();
+ [['warehouse_id',pw],['to_warehouse_id',pt],['sku',ps]].forEach(([n,v])=>{if(v)document.querySelector(`[name=${n}]`).value=v});
+}
+async function act(u){try{await api('POST',u);toast('Готово',1);load()}catch(e){}}
+async function ren(id){const n=prompt('Новое название ФФ');if(n)try{await api('PATCH','/api/warehouses/'+id,{name:n});load()}catch(e){}}
+async function del(id){if(confirm('Удалить ФФ? Остатки и история сохранятся.'))try{const r=await api('DELETE','/api/warehouses/'+id);toast('ФФ удалён. Остаток сохранён: '+r.stock_kept,1);load()}catch(e){}}
+async function restoreWh(id){if(confirm('Восстановить ФФ? Остатки и история на месте.'))try{await api('POST','/api/warehouses/'+id+'/restore');toast('ФФ восстановлен',1);load()}catch(e){}}
+async function delProd(k){if(confirm('Удалить артикул '+k+' навсегда? Его нигде нет. Записи в журнале операций останутся.'))try{await api('DELETE','/api/products/'+encodeURIComponent(k));toast('Артикул удалён',1);load()}catch(e){}}
+async function logout(){try{await api('POST','/api/logout')}catch(e){}location.href='/login'}
+async function addWh(){const n=prompt('Название нового ФФ');if(n)try{await api('POST','/api/warehouses',{name:n});load()}catch(e){}}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTimeout(chkNew);tab=b.dataset.k;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));$('#toWrap').style.display=tab==='transfers'?'':'none';$('#srcWrap').style.display=tab==='receipts'?'':'none';$('#whLbl').textContent=tab==='receipts'?'Куда (ФФ)':'Откуда (ФФ)'};
+const SKI=document.querySelector('[name=sku]');let sgI=-1,sgL=[];
+function hl(t,q){const i=t.toLowerCase().indexOf(q);return i<0||!q?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+function sgShow(){const q=SKI.value.trim().toLowerCase(),b=$('#sg');
+ const a=PR.filter(p=>p.sku.toLowerCase().startsWith(q)),c=PR.filter(p=>!a.includes(p)&&(p.sku.toLowerCase().includes(q)||p.name.toLowerCase().includes(q)));
+ sgL=a.concat(c).slice(0,8);sgI=-1;
+ b.innerHTML=sgL.map((p,i)=>`<div data-i="${i}"><b>${hl(p.sku,q)}</b><span>${hl(p.name,q)}</span></div>`).join('');b.style.display=sgL.length?'block':'none'}
+function sgHide(){$('#sg').style.display='none';sgI=-1}
+function sgPick(i){if(!sgL[i])return;SKI.value=sgL[i].sku;sgHide();chkNew()}
+function sgMark(){[...$('#sg').children].forEach((x,i)=>x.classList.toggle('on',i===sgI))}
+SKI.oninput=()=>{chkNew();sgShow()};SKI.onfocus=sgShow;SKI.onblur=()=>setTimeout(sgHide,120);
+$('#sg').onmousedown=e=>{const d=e.target.closest('[data-i]');if(d){e.preventDefault();sgPick(+d.dataset.i)}};
+SKI.onkeydown=e=>{const open=$('#sg').style.display==='block';
+ if(e.key==='ArrowDown'){e.preventDefault();if(!open)sgShow();sgI=Math.min(sgI+1,sgL.length-1);sgMark()}
+ else if(e.key==='ArrowUp'&&open){e.preventDefault();sgI=Math.max(sgI-1,0);sgMark()}
+ else if(e.key==='Enter'&&open&&sgI>=0){e.preventDefault();sgPick(sgI)}
+ else if(e.key==='Tab'&&open&&sgL.length&&sgI<0&&SKI.value.trim()){sgPick(0)}
+ else if(e.key==='Escape'&&open){e.stopPropagation();sgHide()}};
+function pRows(){const m={};STK.forEach(r=>{if(r.physical>0){(m[r.sku]=m[r.sku]||{ff:[],total:0});m[r.sku].ff.push(r.warehouse+(r.archived?' (удалён)':''));m[r.sku].total+=r.physical}});
+ return PR.filter(p=>m[p.sku]).map(p=>({sku:p.sku,name:p.name,total:m[p.sku].total,ff:m[p.sku].ff}))}
+function pFiltered(){const q=$('#pq').value.trim().toLowerCase();return pRows().filter(p=>!q||(p.sku+' '+p.name+' '+p.ff.join(' ')).toLowerCase().includes(q))}
+function renderP(){const f=pFiltered();
+ $('#ptab').innerHTML=tbl([['Артикул'],['Название'],['Общее количество',1],['ФФ'],['']],f.map(p=>`<tr><td class="sku">${esc(p.sku)}</td><td>${esc(p.name)}</td><td class="n"><b>${p.total}</b></td><td>${p.ff.map(x=>`<span class="tag t-TRANSFER">${esc(x)}</span>`).join(' ')}</td><td class="n"><button class="btn s" title="Изменить название" onclick="renP('${esc(p.sku)}')">✎</button></td></tr>`),'Товаров на складах нет');
+ $('#pcnt').textContent=`Показано ${f.length} из ${pRows().length}`}
+function dlP(){const f=pFiltered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['Артикул','Название','Общее количество','ФФ']].concat(f.map(p=>[p.sku,p.name,p.total,p.ff.join(', ')]));
+ const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='checkstock_spravochnik_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href)}
+async function renP(k){const p=PR.find(x=>x.sku===k);if(!p)return;const n=prompt('Новое название для '+k,p.name);if(n===null||!n.trim()||n.trim()===p.name)return;try{await api('PATCH','/api/products/'+encodeURIComponent(k),{name:n,channel:p.channel||''});toast('Название изменено',1);load()}catch(e){}}
+function openP(){$('#pq').value='';$('#pm').classList.add('on');renderP()}
+function closeP(){$('#pm').classList.remove('on')}
+$('#pq').oninput=renderP;$('#pm').onclick=e=>{if(e.target.id==='pm')closeP()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeP()});
+$('#form').onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));d.sku=(d.sku||'').trim().toUpperCase();if(!d.sku){toast('Введите артикул');return}const pname=(d.pname||'').trim();delete d.pname;
+ d.warehouse_id=+d.warehouse_id;d.qty=+d.qty;if(tab==='transfers')d.to_warehouse_id=+d.to_warehouse_id;else delete d.to_warehouse_id;if(tab==='receipts'){d.source=(d.source||'').trim();if(!d.source){toast('Укажите, откуда пришёл товар');return}}else delete d.source;
+ if(tab==='receipts'&&pname&&$('#nameWrap').style.display!=='none'){d.name=pname;d.channel=d.pch||''}delete d.pch;
+ try{await api('POST','/api/'+tab,d);toast('Операция выполнена',1);load()}catch(e){if(tab==='receipts'&&/укажите название/.test(e.message))$('#nameWrap').style.display=$('#chWrap').style.display=''}};
+
+let H=[];
+const fmt=a=>{const d=new Date(a+'Z');return isNaN(d)?a:d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+function line(x){return `${OPS[x.type]||x.type}${x.sku?' · '+x.sku:''}${x.qty?' × '+x.qty:''}`}
+function renderLast(){const x=H[0];$('#hist').innerHTML=x?`<span class="tag" style="background:#e0e7ff;color:#4338ca">${esc(OPS[x.type]||x.type)}</span><span class="big">${esc(x.sku||'')}${x.qty?' × '+x.qty:''}</span><span>${esc(x.from||'—')} → ${esc(x.to||'—')}</span><span class="tm" style="margin-left:auto">${esc(fmt(x.at))}</span>`:'<div class="empty">Операций пока нет</div>'}
+function filtered(){const q=$('#jq').value.trim().toLowerCase(),t=$('#jt').value;
+ return H.filter(x=>(!t||x.type===t)&&(!q||[x.sku,x.from,x.to,OPS[x.type]||x.type].join(' ').toLowerCase().includes(q)))}
+function renderJ(){const f=filtered();
+ $('#jtab').innerHTML=tbl([['№'],['Время'],['Операция'],['Артикул'],['Кол-во',1],['Откуда'],['Куда']],f.map(x=>`<tr><td class="pn">${x.id}</td><td class="pn">${esc(fmt(x.at))}</td><td class="h-t">${esc(OPS[x.type]||x.type)}</td><td><b>${esc(x.sku||'')}</b></td><td class="n">${x.qty||''}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td></tr>`),'Ничего не найдено');
+ $('#jcnt').textContent=`Показано ${f.length} из ${H.length}`}
+function openJ(){const types=[...new Set(H.map(x=>x.type))];
+ $('#jt').innerHTML='<option value="">Все операции</option>'+types.map(t=>`<option value="${t}">${esc(OPS[t]||t)}</option>`).join('');
+ $('#jq').value='';$('#jm').classList.add('on');renderJ()}
+function closeJ(){$('#jm').classList.remove('on')}
+function dlCsv(){const f=filtered(),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const rows=[['№','Время','Операция','Артикул','Количество','Откуда','Куда']].concat(f.map(x=>[x.id,fmt(x.at),OPS[x.type]||x.type,x.sku||'',x.qty||'',x.from,x.to]));
+ const blob=new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='checkstock_journal_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href)}
+$('#jq').oninput=renderJ;$('#jt').onchange=renderJ;
+$('#jm').onclick=e=>{if(e.target.id==='jm')closeJ()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeJ()});
+load();
+
+const storageEvents = new EventSource('/api/driver/events');
+
+storageEvents.onmessage = event => {
+ try {
+  const d = JSON.parse(event.data);
+  const light = $('#storage-status');
+  if (!light || typeof d.postgresql_available !== 'boolean') return;
+
+  // Перекрашиваем только при изменении результата минутной проверки связи.
+  if (storageAvailability === d.postgresql_available) return;
+  storageAvailability = d.postgresql_available;
+
+  light.className = 'storage-status ' + (storageAvailability ? 'green' : 'yellow');
+  light.querySelector('.storage-label').textContent =
+    storageAvailability ? 'PostgreSQL подключён' : 'PostgreSQL недоступен';
+ } catch (error) {
+  console.error('Ошибка обновления статуса хранилища:', error);
+ }
+};
+</script>
+<script>
+/* Синхронизация кнопки с точкой без дублирования EventSource. */
+(function(){
+  var btn = document.getElementById("pg-toggle-btn");
+  if (!btn) return;
+
+  var TEXT_ON  = "▶ PostgreSQL подключён";
+  var TEXT_OFF = "⏹ PostgreSQL отключён";
+  var COLOR_ON  = "#22c55e";
+  var COLOR_OFF = "#ef4444";
+
+  function render(av) {
+    if (pgBtnLockedOffline) return;
+    btn.textContent = av ? TEXT_ON : TEXT_OFF;
+    btn.style.backgroundColor = av ? COLOR_ON : COLOR_OFF;
+  }
+
+  fetch("/api/driver")
+    .then(function(r){ return r.json(); })
+    .then(function(d){ render(d.postgresql_available); })
+    .catch(function(){});
+
+  storageEvents.addEventListener("message", function(ev) {
+    try {
+      var d = JSON.parse(ev.data);
+      if (typeof d.postgresql_available === "boolean") {
+        render(d.postgresql_available);
+      }
+    } catch (e) {}
+  });
+
+  storageEvents.addEventListener("error", function() {
+    lockPgBtnOffline();
+  });
+})();
+</script>
+</html>
+
+</html>

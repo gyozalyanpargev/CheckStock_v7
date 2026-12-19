@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CheckStock — вход</title>
+<style>
+:root{--bg:#eef1f7;--ink:#1d2433;--mut:#7a8499;--line:#e6e9f1;--pri:#4f46e5;--pri2:#7c3aed;--bad:#ef4444}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:14px/1.4 Inter,system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:16px}
+form{background:#fff;border-radius:16px;box-shadow:0 8px 30px #1d243320;padding:28px 28px 24px;width:min(360px,100%);display:flex;flex-direction:column;gap:12px}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.5px;background:linear-gradient(90deg,var(--pri),var(--pri2));-webkit-background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-top:-8px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+input:focus{outline:2px solid #c7d2fe;border-color:var(--pri)}
+button{border:0;border-radius:10px;padding:10px;font:inherit;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--pri),var(--pri2))}
+button:disabled{opacity:.6;cursor:default}
+#err{color:var(--bad);font-weight:600;min-height:20px}
+</style>
+<form id="f">
+  <div class="logo">CheckStock</div><div class="sub">Введите пароль для входа</div>
+  <input id="p" type="password" placeholder="Пароль" autocomplete="current-password" autofocus required>
+  <div id="err"></div>
+  <button id="b">Войти</button>
+</form>
+<script>
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const b=document.getElementById('b'),er=document.getElementById('err');b.disabled=true;er.textContent='';
+ try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('p').value})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){location.href='/'}else{er.textContent=j.detail||'Ошибка входа';document.getElementById('p').select()}}
+ catch(x){er.textContent='Нет связи с сервером'}b.disabled=false};
+</script>
+</html>
