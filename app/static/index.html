@@ -333,7 +333,7 @@ storageEvents.onmessage = event => {
 };
 </script>
 <script>
-/* Синхронизация кнопки с точкой без дублирования EventSource. */
+/* Синхронизация кнопки с точкой и автообновление таблицы через load(). */
 (function(){
   var btn = document.getElementById("pg-toggle-btn");
   if (!btn) return;
@@ -342,6 +342,7 @@ storageEvents.onmessage = event => {
   var TEXT_OFF = "⏹ PostgreSQL отключён";
   var COLOR_ON  = "#22c55e";
   var COLOR_OFF = "#ef4444";
+  var prevDiag = "";
 
   function render(av) {
     if (pgBtnLockedOffline) return;
@@ -355,10 +356,17 @@ storageEvents.onmessage = event => {
     .catch(function(){});
 
   storageEvents.addEventListener("message", function(ev) {
+    if (pgBtnLockedOffline) return;
     try {
       var d = JSON.parse(ev.data);
       if (typeof d.postgresql_available === "boolean") {
         render(d.postgresql_available);
+      }
+      if (d.last_diag && d.last_diag !== prevDiag) {
+        prevDiag = d.last_diag;
+        if (d.last_diag.includes("Восстановление") || d.last_diag.includes("DMA SYNC")) {
+          if (typeof load === "function") load();
+        }
       }
     } catch (e) {}
   });
@@ -368,6 +376,4 @@ storageEvents.onmessage = event => {
   });
 })();
 </script>
-</html>
-
 </html>
