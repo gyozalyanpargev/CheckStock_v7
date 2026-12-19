@@ -624,6 +624,7 @@ class DmaStorageDriver:
             self.postgresql_diagnostic = reason
             if ready:
                 self._trace("PostgreSQL запущен через интерфейс")
+                self.flush_and_verify()
                 return {"success": True, "action": "started"}
             return {"success": False, "error": "Сервер запущен, но не отвечает: " + reason}
 
